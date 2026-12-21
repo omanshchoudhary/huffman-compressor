@@ -2,6 +2,7 @@
 
 #include "bitio.h"
 
+#include <cmath>
 #include <queue>
 #include <unordered_map>
 
@@ -88,4 +89,29 @@ std::vector<uint8_t> decode(const std::vector<uint8_t>& bytes, size_t start, con
         }
     }
     return out;
+}
+
+double entropy(const FreqTable& freq) {
+    double total = 0;
+    for (uint64_t f : freq) total += static_cast<double>(f);
+    if (total == 0) return 0;
+
+    double h = 0;
+    for (uint64_t f : freq) {
+        if (f == 0) continue;
+        double p = static_cast<double>(f) / total;
+        h -= p * std::log2(p);
+    }
+    return h;
+}
+
+double average_code_length(const FreqTable& freq, const CodeTable& codes) {
+    double total = 0;
+    double bits = 0;
+    for (int b = 0; b < 256; b++) {
+        total += static_cast<double>(freq[b]);
+        bits += static_cast<double>(freq[b]) * static_cast<double>(codes[b].size());
+    }
+    if (total == 0) return 0;
+    return bits / total;
 }

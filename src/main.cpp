@@ -2,6 +2,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <optional>
 #include <string>
@@ -54,7 +55,14 @@ int compress_file(const fs::path& in, const fs::path& out) {
         return 1;
     }
 
-    std::cout << data->size() << " -> " << header.size() + bits.size() << " bytes\n";
+    size_t compressed = header.size() + bits.size();
+    std::cout << std::fixed << std::setprecision(3);
+    std::cout << "size     " << data->size() << " -> " << compressed << " bytes\n";
+    std::cout << "entropy  " << entropy(freq) << " bits/byte\n";
+    std::cout << "huffman  " << average_code_length(freq, codes) << " bits/byte\n";
+    if (!data->empty()) {
+        std::cout << "ratio    " << 100.0 * static_cast<double>(compressed) / static_cast<double>(data->size()) << "%\n";
+    }
     return 0;
 }
 
