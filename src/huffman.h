@@ -19,3 +19,4 @@ struct Node {
 FreqTable count_frequencies(const std::vector<uint8_t>& data);
 std::unique_ptr<Node> build_tree(const FreqTable& freq);
 CodeTable build_codes(const Node* root);
+std::vector<uint8_t> encode(const std::vector<uint8_t>& data, const CodeTable& codes);

@@ -1,7 +1,8 @@
 #include "huffman.h"
 
-#include <algorithm>
-#include <utility>
+#include "bitio.h"
+
+#include <queue>
 
 FreqTable count_frequencies(const std::vector<uint8_t>& data) {
     FreqTable freq{};
@@ -9,53 +10,42 @@ FreqTable count_frequencies(const std::vector<uint8_t>& data) {
     return freq;
 }
 
-namespace {
+struct Heavier {
+    bool operator()(const Node* a, const Node* b) const {
+        return a->freq > b->freq;
+    }
+};
 
-bool heavier(const std::unique_ptr<Node>& a, const std::unique_ptr<Node>& b) {
-    return a->freq > b->freq;
+std::unique_ptr<Node> build_tree(const FreqTable& freq) {
+    std::priority_queue<Node*, std::vector<Node*>, Heavier> pq;
+
+    for (int b = 0; b < 256; b++) {
+        if (freq[b] > 0) pq.push(new Node{freq[b], static_cast<uint8_t>(b), nullptr, nullptr});
+    }
+    if (pq.empty()) return nullptr;
+
+    while (pq.size() != 1) {
+        Node* left = pq.top();
+        pq.pop();
+        Node* right = pq.top();
+        pq.pop();
+
+        Node* parent = new Node{left->freq + right->freq, 0, nullptr, nullptr};
+        parent->left.reset(left);
+        parent->right.reset(right);
+        pq.push(parent);
+    }
+
+    return std::unique_ptr<Node>(pq.top());
 }
 
-std::unique_ptr<Node> pop_smallest(std::vector<std::unique_ptr<Node>>& heap) {
-    std::pop_heap(heap.begin(), heap.end(), heavier);
-    std::unique_ptr<Node> node = std::move(heap.back());
-    heap.pop_back();
-    return node;
-}
-
-void assign_codes(const Node* node, std::string& path, CodeTable& codes) {
+static void assign_codes(const Node* node, const std::string& path, CodeTable& codes) {
     if (!node->left) {
         codes[node->byte] = path;
         return;
     }
-
-    path.push_back('0');
-    assign_codes(node->left.get(), path, codes);
-    path.back() = '1';
-    assign_codes(node->right.get(), path, codes);
-    path.pop_back();
-}
-
-}
-
-std::unique_ptr<Node> build_tree(const FreqTable& freq) {
-    std::vector<std::unique_ptr<Node>> heap;
-    for (int b = 0; b < 256; b++) {
-        if (freq[b] == 0) continue;
-        heap.push_back(std::make_unique<Node>(Node{freq[b], static_cast<uint8_t>(b), nullptr, nullptr}));
-    }
-    if (heap.empty()) return nullptr;
-
-    std::make_heap(heap.begin(), heap.end(), heavier);
-
-    while (heap.size() != 1) {
-        std::unique_ptr<Node> left = pop_smallest(heap);
-        std::unique_ptr<Node> right = pop_smallest(heap);
-        uint64_t sum = left->freq + right->freq;
-        heap.push_back(std::make_unique<Node>(Node{sum, 0, std::move(left), std::move(right)}));
-        std::push_heap(heap.begin(), heap.end(), heavier);
-    }
-
-    return std::move(heap.front());
+    assign_codes(node->left.get(), path + "0", codes);
+    assign_codes(node->right.get(), path + "1", codes);
 }
 
 CodeTable build_codes(const Node* root) {
@@ -67,7 +57,14 @@ CodeTable build_codes(const Node* root) {
         return codes;
     }
 
-    std::string path;
-    assign_codes(root, path, codes);
+    assign_codes(root, "", codes);
     return codes;
+}
+
+std::vector<uint8_t> encode(const std::vector<uint8_t>& data, const CodeTable& codes) {
+    BitWriter writer;
+    for (uint8_t b : data) {
+        for (char c : codes[b]) writer.write_bit(c == '1');
+    }
+    return writer.finish();
 }
