@@ -85,14 +85,18 @@ int decompress_file(const fs::path& in, const fs::path& out) {
 
     std::unique_ptr<Node> root = build_tree(freq);
     CodeTable codes = build_codes(root.get());
-    std::vector<uint8_t> original = decode(*data, sizeof(FreqTable), codes, total);
+    auto original = decode(*data, sizeof(FreqTable), codes, total);
+    if (!original) {
+        std::cerr << in << " is corrupt\n";
+        return 1;
+    }
 
-    if (!write_file(out, {}, original)) {
+    if (!write_file(out, {}, *original)) {
         std::cerr << "cannot write " << out << "\n";
         return 1;
     }
 
-    std::cout << data->size() << " -> " << original.size() << " bytes\n";
+    std::cout << data->size() << " -> " << original->size() << " bytes\n";
     return 0;
 }
 

@@ -71,7 +71,7 @@ std::vector<uint8_t> encode(const std::vector<uint8_t>& data, const CodeTable& c
     return writer.finish();
 }
 
-std::vector<uint8_t> decode(const std::vector<uint8_t>& bytes, size_t start, const CodeTable& codes, uint64_t total) {
+std::optional<std::vector<uint8_t>> decode(const std::vector<uint8_t>& bytes, size_t start, const CodeTable& codes, uint64_t total) {
     std::unordered_map<std::string, uint8_t> lookup;
     for (int b = 0; b < 256; b++) {
         if (!codes[b].empty()) lookup[codes[b]] = static_cast<uint8_t>(b);
@@ -81,6 +81,7 @@ std::vector<uint8_t> decode(const std::vector<uint8_t>& bytes, size_t start, con
     BitReader reader(bytes, start);
     std::string current;
     while (out.size() < total) {
+        if (reader.at_end()) return std::nullopt;
         current += reader.read_bit() ? '1' : '0';
         auto match = lookup.find(current);
         if (match != lookup.end()) {

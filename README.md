@@ -24,7 +24,7 @@ cmp input.txt output.txt
 
 `cmp` prints nothing when the round trip is byte-for-byte identical. Use `make clean` to remove the generated executable.
 
-`./test.sh` round-trips an empty file, single-symbol files, text, a binary and random bytes, and fails if any output differs from its input.
+`./test.sh` round-trips an empty file, single-symbol files, text, a binary and random bytes, and fails if any output differs from its input. It also checks that truncated and junk `.huff` files are rejected.
 
 ## Example results
 

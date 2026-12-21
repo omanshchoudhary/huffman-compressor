@@ -31,8 +31,12 @@ class BitReader {
 public:
     BitReader(const std::vector<uint8_t>& bytes, size_t start) : bytes(bytes), pos(start) {}
 
+    bool at_end() const {
+        return pos >= bytes.size();
+    }
+
     bool read_bit() {
-        if (pos >= bytes.size()) return false;
+        if (at_end()) return false;
         bool bit = (bytes[pos] >> (7 - count)) & 1;
         count++;
         if (count == 8) {

@@ -26,4 +26,19 @@ for f in empty one-byte one-symbol abracadabra text binary random; do
     fi
 done
 
+./huff compress README.md "$dir/full.huff" > /dev/null
+head -c 2100 "$dir/full.huff" > "$dir/truncated.huff"
+head -c 3000 /dev/zero | tr '\0' '\377' > "$dir/junk.huff"
+head -c 100 "$dir/full.huff" > "$dir/short.huff"
+
+for f in truncated junk short; do
+    timeout 5 ./huff decompress "$dir/$f.huff" "$dir/$f.out" > /dev/null 2>&1
+    if [ $? -eq 1 ] && [ ! -e "$dir/$f.out" ]; then
+        echo "pass  $f rejected"
+    else
+        echo "FAIL  $f not rejected"
+        failed=1
+    fi
+done
+
 exit $failed

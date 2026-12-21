@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -21,6 +22,6 @@ FreqTable count_frequencies(const std::vector<uint8_t>& data);
 std::unique_ptr<Node> build_tree(const FreqTable& freq);
 CodeTable build_codes(const Node* root);
 std::vector<uint8_t> encode(const std::vector<uint8_t>& data, const CodeTable& codes);
-std::vector<uint8_t> decode(const std::vector<uint8_t>& bytes, size_t start, const CodeTable& codes, uint64_t total);
+std::optional<std::vector<uint8_t>> decode(const std::vector<uint8_t>& bytes, size_t start, const CodeTable& codes, uint64_t total);
 double entropy(const FreqTable& freq);
 double average_code_length(const FreqTable& freq, const CodeTable& codes);
