@@ -8,7 +8,7 @@ Compresses a file with Huffman coding and decompresses it back to the exact orig
 - **Tree:** A min-heap of nodes ordered by frequency. The two least frequent nodes are merged under a new parent until one root remains. Children are owned by `std::unique_ptr`, so the tree frees itself.
 - **Codes:** Each byte's code is its path from the root, with left as 0 and right as 1. Every byte sits at a leaf, so no code is a prefix of another and the bit stream needs no separators.
 - **Bit packing:** Codes are written one bit at a time into bytes, and the last byte is padded with zeros.
-- **File format:** A header holds the frequency table and the original byte count, followed by the packed bits. The decoder rebuilds the same tree from the table and uses the byte count to stop before the padding.
+- **File format:** A 2048-byte header holds the frequency table, followed by the packed bits. The decoder rebuilds the same tree from the table and sums the frequencies to get the original byte count, which tells it to stop before the padding.
 - **Decoding:** The decoder rebuilds the code table, then reads bits one at a time into a growing prefix. As soon as the prefix matches a code, it emits that byte and starts a new prefix. Because the codes are prefix-free, the first match is always correct.
 
 ## Build and run
