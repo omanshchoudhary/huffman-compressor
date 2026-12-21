@@ -22,6 +22,19 @@ std::unique_ptr<Node> pop_smallest(std::vector<std::unique_ptr<Node>>& heap) {
     return node;
 }
 
+void assign_codes(const Node* node, std::string& path, CodeTable& codes) {
+    if (!node->left) {
+        codes[node->byte] = path;
+        return;
+    }
+
+    path.push_back('0');
+    assign_codes(node->left.get(), path, codes);
+    path.back() = '1';
+    assign_codes(node->right.get(), path, codes);
+    path.pop_back();
+}
+
 }
 
 std::unique_ptr<Node> build_tree(const FreqTable& freq) {
@@ -43,4 +56,18 @@ std::unique_ptr<Node> build_tree(const FreqTable& freq) {
     }
 
     return std::move(heap.front());
+}
+
+CodeTable build_codes(const Node* root) {
+    CodeTable codes{};
+    if (!root) return codes;
+
+    if (!root->left) {
+        codes[root->byte] = "0";
+        return codes;
+    }
+
+    std::string path;
+    assign_codes(root, path, codes);
+    return codes;
 }
