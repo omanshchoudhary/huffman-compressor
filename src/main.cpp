@@ -1,11 +1,36 @@
+#include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace fs = std::filesystem;
 
+std::optional<std::vector<uint8_t>> read_file(const fs::path& path) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file) return std::nullopt;
+
+    std::error_code ec;
+    auto size = fs::file_size(path, ec);
+    if (ec) return std::nullopt;
+
+    std::vector<uint8_t> data(size);
+    file.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(size));
+    if (!file && size > 0) return std::nullopt;
+
+    return data;
+}
+
 int compress_file(const fs::path& in, const fs::path& out) {
-    std::cout << "compress " << in << " -> " << out << "\n";
+    auto data = read_file(in);
+    if (!data) {
+        std::cerr << "cannot read " << in << "\n";
+        return 1;
+    }
+
+    std::cout << "read " << data->size() << " bytes from " << in << " -> " << out << "\n";
     return 0;
 }
 
