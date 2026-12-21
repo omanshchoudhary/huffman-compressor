@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -23,5 +24,26 @@ public:
 private:
     std::vector<uint8_t> out;
     uint8_t buffer = 0;
+    int count = 0;
+};
+
+class BitReader {
+public:
+    BitReader(const std::vector<uint8_t>& bytes, size_t start) : bytes(bytes), pos(start) {}
+
+    bool read_bit() {
+        if (pos >= bytes.size()) return false;
+        bool bit = (bytes[pos] >> (7 - count)) & 1;
+        count++;
+        if (count == 8) {
+            count = 0;
+            pos++;
+        }
+        return bit;
+    }
+
+private:
+    const std::vector<uint8_t>& bytes;
+    size_t pos;
     int count = 0;
 };

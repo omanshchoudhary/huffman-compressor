@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -25,6 +26,14 @@ std::optional<std::vector<uint8_t>> read_file(const fs::path& path) {
     return data;
 }
 
+bool write_file(const fs::path& path, const std::vector<uint8_t>& header, const std::vector<uint8_t>& body) {
+    std::ofstream file(path, std::ios::binary);
+    if (!file) return false;
+    file.write(reinterpret_cast<const char*>(header.data()), static_cast<std::streamsize>(header.size()));
+    file.write(reinterpret_cast<const char*>(body.data()), static_cast<std::streamsize>(body.size()));
+    return static_cast<bool>(file);
+}
+
 int compress_file(const fs::path& in, const fs::path& out) {
     auto data = read_file(in);
     if (!data) {
@@ -33,16 +42,49 @@ int compress_file(const fs::path& in, const fs::path& out) {
     }
 
     FreqTable freq = count_frequencies(*data);
-    for (int b = 0; b < 256; b++) {
-        if (freq[b] > 0) std::cout << b << ": " << freq[b] << "\n";
+    std::unique_ptr<Node> root = build_tree(freq);
+    CodeTable codes = build_codes(root.get());
+    std::vector<uint8_t> bits = encode(*data, codes);
+
+    std::vector<uint8_t> header(sizeof(FreqTable));
+    std::memcpy(header.data(), freq.data(), sizeof(FreqTable));
+
+    if (!write_file(out, header, bits)) {
+        std::cerr << "cannot write " << out << "\n";
+        return 1;
     }
 
-    std::cout << "read " << data->size() << " bytes from " << in << " -> " << out << "\n";
+    std::cout << data->size() << " -> " << header.size() + bits.size() << " bytes\n";
     return 0;
 }
 
 int decompress_file(const fs::path& in, const fs::path& out) {
-    std::cout << "decompress " << in << " -> " << out << "\n";
+    auto data = read_file(in);
+    if (!data) {
+        std::cerr << "cannot read " << in << "\n";
+        return 1;
+    }
+    if (data->size() < sizeof(FreqTable)) {
+        std::cerr << in << " is not a huff file\n";
+        return 1;
+    }
+
+    FreqTable freq;
+    std::memcpy(freq.data(), data->data(), sizeof(FreqTable));
+
+    uint64_t total = 0;
+    for (uint64_t f : freq) total += f;
+
+    std::unique_ptr<Node> root = build_tree(freq);
+    CodeTable codes = build_codes(root.get());
+    std::vector<uint8_t> original = decode(*data, sizeof(FreqTable), codes, total);
+
+    if (!write_file(out, {}, original)) {
+        std::cerr << "cannot write " << out << "\n";
+        return 1;
+    }
+
+    std::cout << data->size() << " -> " << original.size() << " bytes\n";
     return 0;
 }
 

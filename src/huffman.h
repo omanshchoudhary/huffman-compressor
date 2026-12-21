@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -20,3 +21,4 @@ FreqTable count_frequencies(const std::vector<uint8_t>& data);
 std::unique_ptr<Node> build_tree(const FreqTable& freq);
 CodeTable build_codes(const Node* root);
 std::vector<uint8_t> encode(const std::vector<uint8_t>& data, const CodeTable& codes);
+std::vector<uint8_t> decode(const std::vector<uint8_t>& bytes, size_t start, const CodeTable& codes, uint64_t total);
