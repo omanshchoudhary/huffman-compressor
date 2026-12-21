@@ -24,6 +24,21 @@ cmp input.txt output.txt
 
 `cmp` prints nothing when the round trip is byte-for-byte identical. Use `make clean` to remove the generated executable.
 
+`./test.sh` round-trips an empty file, single-symbol files, text, a binary and random bytes, and fails if any output differs from its input.
+
+## Example results
+
+`compress` reports the entropy of the input, the average Huffman code length, and the compressed size as a percentage of the original:
+
+```text
+file                 size   compressed   entropy   huffman   ratio
+GPL-3 license text  35149        22300     4.573     4.609   63.4%
+huff executable     53168        36695     5.153     5.213   69.0%
+random bytes       200000       202048     7.999     8.000  101.0%
+```
+
+Entropy is the lower bound in bits per byte for any code that encodes one byte at a time, and Huffman stays within 0.06 bits of it. The ratio sits above `huffman / 8` because of the 2048-byte frequency table in the header. Random bytes have no pattern to exploit, so they grow by the size of the header.
+
 ## Edge cases
 
 - **Empty file:** compresses and decompresses to an empty file.
@@ -33,3 +48,7 @@ cmp input.txt output.txt
 ## Limitations
 
 The whole input is read into memory, so very large files are not streamed. The header stores the full frequency table rather than canonical code lengths, which makes it larger than necessary for small files.
+
+## License
+
+Released under the [MIT License](LICENSE). Part of [square-one](https://github.com/omanshchoudhary/square-one), a collection of systems and CS projects.
