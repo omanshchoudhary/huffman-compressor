@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "huffman.h"
+
 namespace fs = std::filesystem;
 
 std::optional<std::vector<uint8_t>> read_file(const fs::path& path) {
@@ -28,6 +30,11 @@ int compress_file(const fs::path& in, const fs::path& out) {
     if (!data) {
         std::cerr << "cannot read " << in << "\n";
         return 1;
+    }
+
+    FreqTable freq = count_frequencies(*data);
+    for (int b = 0; b < 256; b++) {
+        if (freq[b] > 0) std::cout << b << ": " << freq[b] << "\n";
     }
 
     std::cout << "read " << data->size() << " bytes from " << in << " -> " << out << "\n";
